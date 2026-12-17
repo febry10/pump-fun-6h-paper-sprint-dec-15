@@ -116,6 +116,29 @@ BUY_SLIPPAGE = 1500          # bps
 SELL_SLIPPAGE = 3000         # bps
 
 
+# --- strategy bounds: the limits above are the strategy, not suggestions ---
+# These asserts pin the ladder/hold/harvest limits so a future constant
+# tweak cannot silently widen the bot's risk. They only read constants,
+# so they cannot change any order the bot emits.
+assert ADD_LIMIT <= 8, "ladder adds must stay at most 8"
+assert ENTRY_STAKE + ADD_LIMIT * ADD_SIZE <= ADD_MAX_COST, (
+    "first rung plus all ladder adds must fit the 4.00 SOL cost cap"
+)
+assert EXIT_MAX_HOLD == 900, "max hold must stay 900 slots"
+assert HARVEST_1_GAIN < HARVEST_2_GAIN < EXIT_TAKE_PROFIT, (
+    "harvest rungs must sit below the take-profit"
+)
+assert EXIT_TRAIL_ARM < EXIT_TAKE_PROFIT, (
+    "trailing stop must arm before the take-profit"
+)
+assert 0 < EXIT_STOP_LOSS < 1.0 < EXIT_TAKE_PROFIT, (
+    "stop-loss below entry, take-profit above entry"
+)
+assert SHEPHERD_MAX_HOLD < EXIT_MAX_HOLD, (
+    "shepherd fills must exit faster than a full position"
+)
+
+
 # --- per-mint flow bookkeeping ----------------------------------------------
 # mint -> {born, buyers {user: lamports}, n_buys, buy_vol, sell_vol,
 #          last_trade_sol, trail [(slot, real)], peak_real,
